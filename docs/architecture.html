@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>mcp-server-terraform — Architecture</title>
+<style>
+:root{--ink:#0b0c0b;--paper:#f5f2eb;--accent:#c8420a;--accent2:#e8720c;--mono:'Courier New',monospace;--sans:system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ink);color:var(--paper);font-family:var(--mono);font-size:13px;line-height:1.7}
+.container{max-width:1100px;margin:0 auto;padding:32px 48px}
+header{border-bottom:2px solid var(--accent);padding-bottom:24px;margin-bottom:32px}
+h1{font-size:28px;font-family:var(--sans);font-weight:700}h1 em{font-style:normal;color:var(--accent)}
+.meta{font-size:10px;color:rgba(255,255,255,.4);margin-top:6px}
+.badge{display:inline-block;font-size:9px;padding:2px 8px;border-radius:2px;margin-right:4px}
+.badge-lang{background:rgba(200,66,10,.2);color:var(--accent);border:1px solid rgba(200,66,10,.4)}
+.badge-cloud{background:rgba(255,255,255,.06);color:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.1)}
+.badge-cat{background:rgba(232,114,12,.15);color:var(--accent2);border:1px solid rgba(232,114,12,.3)}
+h2{font-size:16px;font-family:var(--sans);color:var(--accent);margin:32px 0 12px;padding-bottom:6px;border-bottom:1px solid rgba(200,66,10,.3);text-transform:uppercase}
+p,li{font-size:12px;line-height:1.8;color:rgba(255,255,255,.75)}
+ul{padding-left:20px;margin:8px 0}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:16px 0}
+.card{border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:16px;background:rgba(255,255,255,.02)}
+.card-label{font-size:9px;color:rgba(255,255,255,.4);text-transform:uppercase}
+.card-value{font-size:14px;font-weight:700}
+.flow-box{display:inline-block;border:1px solid var(--accent);border-radius:3px;padding:6px 14px;margin:4px;font-size:10px;background:rgba(200,66,10,.08)}
+.flow-arrow{color:var(--accent);margin:0 8px;font-size:14px}
+.checklist{list-style:none;padding:0}.checklist li{padding:4px 0;font-size:11px}.checklist li::before{content:'✓ ';color:var(--accent);font-weight:bold}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:11px}
+th{text-align:left;padding:8px;border-bottom:2px solid var(--accent);color:var(--accent);font-size:10px;text-transform:uppercase}
+td{padding:8px;border-bottom:1px solid rgba(255,255,255,.06);color:rgba(255,255,255,.7)}
+footer{margin-top:48px;padding-top:16px;border-top:2px solid var(--accent);font-size:9px;color:rgba(255,255,255,.3)}
+footer a{color:var(--accent);text-decoration:none}
+@media print{body{background:#fff;color:#000}h2{color:#c8420a}}
+@media(max-width:768px){.container{padding:16px}.card-grid{grid-template-columns:1fr}}
+</style></head><body><div class="container">
+
+<header>
+  <h1><em>mcp-server-terraform</em> — Architecture</h1>
+  <div class="meta">v1.0.0 · Generated 2026-03-15 · MCP Server for Terraform Infrastructure-as-Code</div>
+  <div style="margin-top:8px">
+    <span class="badge badge-lang">TypeScript</span>
+    <span class="badge badge-lang">Node.js 20</span>
+    <span class="badge badge-cat">MCP Server</span>
+    <span class="badge badge-cat">Infrastructure as Code</span>
+    <span class="badge badge-cloud">Terraform</span>
+    <span class="badge badge-cloud">Multi-Cloud</span>
+  </div>
+</header>
+
+<h2>Executive Summary</h2>
+<p>mcp-server-terraform is a focused Model Context Protocol server that wraps the full Terraform CLI lifecycle — init, validate, plan, apply, state list, and output — into six MCP tools accessible by AI assistants over stdio transport. Unlike the broader devops server, this server is purpose-built for Terraform workflows, using synchronous execSync calls for deterministic command execution. Each tool maps directly to a terraform subcommand, passes through all relevant flags (var-file, target, backend-config, auto-approve), and returns raw CLI output. The server ships with a minimal Docker image containing only Node.js and the Terraform binary.</p>
+
+<h2>Overview</h2>
+<div class="card-grid">
+  <div class="card"><div class="card-label">Language</div><div class="card-value">TypeScript (ES2022)</div></div>
+  <div class="card"><div class="card-label">Runtime</div><div class="card-value">Node.js &ge; 18</div></div>
+  <div class="card"><div class="card-label">Category</div><div class="card-value">MCP Server / IaC</div></div>
+  <div class="card"><div class="card-label">Transport</div><div class="card-value">stdio</div></div>
+  <div class="card"><div class="card-label">Tools Registered</div><div class="card-value">6</div></div>
+  <div class="card"><div class="card-label">Source Files</div><div class="card-value">7 (.ts)</div></div>
+  <div class="card"><div class="card-label">License</div><div class="card-value">MIT</div></div>
+  <div class="card"><div class="card-label">Dependencies</div><div class="card-value">@modelcontextprotocol/sdk, zod</div></div>
+</div>
+
+<h2>Architecture Diagram</h2>
+<div style="text-align:center;padding:24px 0">
+  <div class="flow-box">AI Assistant / Claude</div>
+  <span class="flow-arrow">&#8594;</span>
+  <div class="flow-box">StdioServerTransport</div>
+  <span class="flow-arrow">&#8594;</span>
+  <div class="flow-box">McpServer (index.ts)</div>
+  <br/><br/>
+  <span class="flow-arrow">&#8595;</span>
+  <br/><br/>
+  <div class="flow-box">terraform_init</div>
+  <div class="flow-box">terraform_validate</div>
+  <div class="flow-box">terraform_plan</div>
+  <br/>
+  <div class="flow-box">terraform_apply</div>
+  <div class="flow-box">terraform_state_list</div>
+  <div class="flow-box">terraform_output</div>
+  <br/><br/>
+  <span class="flow-arrow">&#8595;</span>
+  <br/><br/>
+  <div class="flow-box">execSync (child_process)</div>
+  <span class="flow-arrow">&#8594;</span>
+  <div class="flow-box">terraform CLI</div>
+  <span class="flow-arrow">&#8594;</span>
+  <div class="flow-box">Cloud Providers (AWS / Azure / GCP)</div>
+</div>
+
+<h2>Component Breakdown</h2>
+<table>
+  <tr><th>File</th><th>Component</th><th>Purpose</th><th>Key Parameters</th></tr>
+  <tr><td>src/index.ts</td><td>Server Entry</td><td>Creates McpServer, registers 6 tools, connects stdio transport</td><td>name, version, description</td></tr>
+  <tr><td>src/tools/terraform_init.ts</td><td>terraform_init</td><td>Initialize working directory, download providers and modules</td><td>working_dir, backend_config, upgrade, reconfigure</td></tr>
+  <tr><td>src/tools/terraform_validate.ts</td><td>terraform_validate</td><td>Validate configuration syntax and consistency</td><td>working_dir, json</td></tr>
+  <tr><td>src/tools/terraform_plan.ts</td><td>terraform_plan</td><td>Generate execution plan showing infrastructure changes</td><td>working_dir, var_file, target, destroy, out</td></tr>
+  <tr><td>src/tools/terraform_apply.ts</td><td>terraform_apply</td><td>Apply changes to reach desired infrastructure state</td><td>working_dir, plan_file, var_file, target, auto_approve (default: true)</td></tr>
+  <tr><td>src/tools/terraform_state_list.ts</td><td>terraform_state_list</td><td>List all resources tracked in state file</td><td>working_dir, filter</td></tr>
+  <tr><td>src/tools/terraform_output.ts</td><td>terraform_output</td><td>Read output values from Terraform state</td><td>working_dir, name, json</td></tr>
+  <tr><td>Dockerfile</td><td>Container Image</td><td>Multi-stage build: node:20-alpine + terraform binary, runs as non-root 'node' user</td><td>ENTRYPOINT node dist/index.js</td></tr>
+</table>
+
+<h2>Data / Request Flow</h2>
+<ol>
+  <li>AI assistant invokes a Terraform tool via MCP JSON-RPC over <strong>stdin</strong></li>
+  <li><strong>StdioServerTransport</strong> parses the incoming request</li>
+  <li><strong>McpServer</strong> matches tool name and routes to the handler</li>
+  <li>Handler validates parameters via <strong>Zod</strong> schema (working_dir is always required)</li>
+  <li>Handler constructs terraform CLI command string with flags: <code>-no-color -input=false</code> plus user options</li>
+  <li><strong>execSync</strong> runs the command synchronously in the specified working directory</li>
+  <li>Raw CLI stdout is returned as MCP text content; stderr on error with <code>isError: true</code></li>
+</ol>
+
+<h2>Security Controls</h2>
+<ul>
+  <li><strong>Input validation:</strong> Zod schemas enforce typed parameters on all tools</li>
+  <li><strong>Non-interactive:</strong> All commands include <code>-input=false</code> to prevent stdin prompts</li>
+  <li><strong>No color output:</strong> <code>-no-color</code> flag prevents ANSI escape sequences in responses</li>
+  <li><strong>Auto-approve default:</strong> terraform_apply defaults auto_approve=true (designed for AI-driven workflows)</li>
+  <li><strong>Timeouts:</strong> init=120s, validate=60s, plan=300s, apply=600s, state_list=30s, output=30s</li>
+  <li><strong>Non-root container:</strong> Dockerfile uses <code>USER node</code> for runtime</li>
+  <li><strong>Minimal image:</strong> Only terraform binary added to node:20-alpine (no extra tooling)</li>
+  <li><strong>Backend config:</strong> Passed via CLI flags, not stored in source</li>
+</ul>
+
+<h2>Industry Adaptation</h2>
+<table>
+  <tr><th>Industry</th><th>Use Case</th><th>Relevant Tools</th></tr>
+  <tr><td>Cloud Engineering</td><td>Conversational infrastructure provisioning and planning</td><td>All 6 tools</td></tr>
+  <tr><td>FinOps</td><td>Review planned changes before costly resource modifications</td><td>terraform_plan, terraform_output</td></tr>
+  <tr><td>Compliance / Audit</td><td>Validate configurations and list managed state resources</td><td>terraform_validate, terraform_state_list</td></tr>
+  <tr><td>Platform Engineering</td><td>AI-assisted module initialization with backend configuration</td><td>terraform_init</td></tr>
+  <tr><td>Disaster Recovery</td><td>Rapid infrastructure re-provisioning via AI-driven apply</td><td>terraform_apply, terraform_plan</td></tr>
+</table>
+
+<h2>Production Readiness Checklist</h2>
+<ul class="checklist">
+  <li>Zod validation on all tool inputs</li>
+  <li>Structured error handling returning stderr content</li>
+  <li>Multi-stage Docker build with non-root user</li>
+  <li>Timeout enforcement on every execSync call</li>
+  <li>TypeScript strict mode enabled</li>
+  <li>Non-interactive flag prevents hanging on prompts</li>
+  <li>Declaration maps and source maps for debugging</li>
+  <li>devDependencies excluded from production container</li>
+</ul>
+
+<h2>Config Reference</h2>
+<table>
+  <tr><th>Parameter</th><th>Scope</th><th>Description</th><th>Default</th></tr>
+  <tr><td>working_dir</td><td>All tools</td><td>Path to Terraform working directory</td><td>Required</td></tr>
+  <tr><td>backend_config</td><td>terraform_init</td><td>Backend configuration key-value pairs</td><td>None</td></tr>
+  <tr><td>upgrade</td><td>terraform_init</td><td>Upgrade modules and plugins to latest</td><td>false</td></tr>
+  <tr><td>var_file</td><td>plan, apply</td><td>Path to .tfvars variables file</td><td>None</td></tr>
+  <tr><td>target</td><td>plan, apply</td><td>Specific resource address to target</td><td>All resources</td></tr>
+  <tr><td>auto_approve</td><td>terraform_apply</td><td>Skip interactive approval prompt</td><td>true</td></tr>
+  <tr><td>destroy</td><td>terraform_plan</td><td>Generate a destroy plan</td><td>false</td></tr>
+  <tr><td>json</td><td>validate, output</td><td>Output in JSON format</td><td>false</td></tr>
+</table>
+
+<h2>Deployment</h2>
+<ul>
+  <li><strong>Docker:</strong> <code>docker build -t mcp-server-terraform .</code> — alpine image with terraform binary, runs as non-root</li>
+  <li><strong>Standalone:</strong> <code>npm ci && npm run build && node dist/index.js</code> (requires terraform on PATH)</li>
+  <li><strong>Dev mode:</strong> <code>npm run dev</code> (ts-node)</li>
+  <li><strong>Testing:</strong> <code>npm test</code> (Jest)</li>
+  <li><strong>MCP client:</strong> Configure stdio transport pointing to the built server or Docker container</li>
+</ul>
+
+<h2>Links</h2>
+<ul>
+  <li>MCP SDK: <a href="https://github.com/modelcontextprotocol/sdk">github.com/modelcontextprotocol/sdk</a></li>
+  <li>Terraform CLI: <a href="https://developer.hashicorp.com/terraform/cli">developer.hashicorp.com/terraform/cli</a></li>
+</ul>
+
+<footer>
+  mcp-server-terraform v1.0.0 · Architecture document generated 2026-03-15 · <a href="https://github.com/kogunlowo123">kogunlowo123</a>
+</footer>
+
+</div></body></html>
